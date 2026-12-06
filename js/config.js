@@ -1,53 +1,78 @@
 // ============================================================
 // config.js – constantes e configuração dos níveis do PrivaGuard
+// ------------------------------------------------------------
+// Este ficheiro concentra todos os "números mágicos" do jogo.
+// Assim, para mudar a dificuldade ou as cores basta editar aqui,
+// sem mexer na lógica das cenas e das classes.
 // ============================================================
 
+// Tamanho (em píxeis) do ecrã do jogo. O Phaser adapta-o ao ecrã real
+// do dispositivo (ver "scale" em main.js).
 export const LARGURA = 960;
 export const ALTURA = 540;
 
-// Zona de jogo (arena) dentro do ecrã. O HUD fica por cima (y < 120).
+// Zona de jogo (arena) dentro do ecrã.
+// x, y = canto superior esquerdo; w, h = largura e altura.
+// A parte de cima (y < 120) fica reservada para o HUD (pontos, pedido...).
 export const ARENA = { x: 20, y: 120, w: 920, h: 400 };
 
-// Cores da paleta neon (em hexadecimal para Phaser e em texto para CSS)
+// Paleta de cores neon.
+// COR: valores numéricos (0xRRGGBB) usados nas formas desenhadas (Graphics).
+// CSS: o mesmo em texto, usado nos textos (this.add.text).
 export const COR = { fundo: 0x0B1026, painel: 0x141B3D, ciano: 0x00E5FF, magenta: 0xFF2E93, amarelo: 0xFFD600 };
 export const CSS = { fundo: '#0B1026', painel: '#141B3D', ciano: '#00E5FF', magenta: '#FF2E93', amarelo: '#FFD600', branco: '#FFFFFF' };
 
-// Tipos de dados pessoais. "sensivel" = dado mais crítico (vale mais pontos).
+// Tipos de dados pessoais que existem no jogo.
+//   rotulo   = texto mostrado no ecrã
+//   pontos   = pontos base ganhos ao entregar este dado
+//   sensivel = dados mais críticos (saúde, biometria) valem mais
+//   exemplo  = valor "real" do dado: é ESTE texto que a cifra transforma e o serviço decifra
 export const TIPOS_DADOS = {
-  EMAIL:  { rotulo: 'EMAIL',  pontos: 100, sensivel: false },
-  MORADA: { rotulo: 'MORADA', pontos: 100, sensivel: false },
-  NIF:    { rotulo: 'NIF',    pontos: 100, sensivel: false },
-  GPS:    { rotulo: 'GPS',    pontos: 100, sensivel: false },
-  PASS:   { rotulo: 'PASS',   pontos: 100, sensivel: false },
-  SAUDE:  { rotulo: 'SAÚDE',  pontos: 150, sensivel: true },
-  BIOM:   { rotulo: 'BIOM.',  pontos: 150, sensivel: true },
+  EMAIL:  { rotulo: 'EMAIL',  pontos: 100, sensivel: false, exemplo: 'ana@mail.pt' },
+  MORADA: { rotulo: 'MORADA', pontos: 100, sensivel: false, exemplo: 'Rua do Sol 12' },
+  NIF:    { rotulo: 'NIF',    pontos: 100, sensivel: false, exemplo: '123456789' },
+  GPS:    { rotulo: 'GPS',    pontos: 100, sensivel: false, exemplo: '41.69N 8.83W' },
+  PASS:   { rotulo: 'PASS',   pontos: 100, sensivel: false, exemplo: 'abc123xyz' },
+  SAUDE:  { rotulo: 'SAÚDE',  pontos: 150, sensivel: true,  exemplo: 'diabetes tipo 2' },
+  BIOM:   { rotulo: 'BIOM.',  pontos: 150, sensivel: true,  exemplo: 'digital 0042' },
 };
 
-// Parâmetros de jogo
+// Parâmetros gerais de jogo (iguais para todos os níveis)
 export const JOGO = {
-  velocidadeJogador: 220,
-  maxCarregados: 3,          // quantos dados o Guardião consegue levar ao mesmo tempo
-  tempoEncriptar: 2,         // segundos a ficar no Encriptador
+  velocidadeJogador: 220,    // píxeis por segundo
+  maxCarregados: 3,          // quantos dados o Guardião leva ao mesmo tempo
+  tempoEncriptar: 2,         // segundos que é preciso ficar no Encriptador
   exposicaoRoubo: 15,        // % de exposição quando um tracker rouba um dado
   exposicaoExcesso: 10,      // % de exposição ao entregar um dado que não foi pedido
   penalizacao: 50,           // pontos perdidos em cada erro
-  comboMaximo: 4,            // multiplicador máximo
+  comboMaximo: 4,            // multiplicador máximo de pontos (×4)
 };
 
-// Configuração dos níveis (o nível 2 é mais difícil)
+// Configuração de cada nível. O jogo usa NIVEIS[0] (nível 1) e NIVEIS[1] (nível 2).
+//   servico           = nome do serviço online que pede os dados
+//   pedidos           = quantos pedidos é preciso concluir para passar de nível
+//   trackers          = quantos trackers (inimigos) existem
+//   velocidadeTracker = velocidade de perseguição dos trackers
+//   deteccao          = raio (em píxeis) a partir do qual o tracker vê o jogador
+//   tipos             = dados que podem aparecer no mapa
+//   tiposPedido       = dados que o serviço pode pedir
+//   minDados/maxDados = quantos dados diferentes cada pedido exige (aleatório entre os dois)
+//   itensNoMapa       = quantos dados estão no chão ao mesmo tempo
+//   chaves            = chaves possíveis da cifra de César: cada pedido sorteia UMA delas e o
+//                       jogador tem de a configurar no Encriptador (nível 1: sempre K=3)
 export const NIVEIS = [
   {
     id: 1, servico: 'Loja online',
-    pedidos: 3, trackers: 2, velocidadeTracker: 110, deteccao: 130,
-    tipos: ['EMAIL', 'MORADA', 'NIF', 'GPS', 'PASS'],     // dados que aparecem no mapa
-    tiposPedido: ['EMAIL', 'MORADA', 'NIF'],               // dados que o serviço pode pedir
-    minDados: 2, maxDados: 2, itensNoMapa: 5, chave: 3,
+    pedidos: 3, trackers: 2, velocidadeTracker: 110, deteccao: 110,
+    tipos: ['EMAIL', 'MORADA', 'NIF', 'GPS', 'PASS'],
+    tiposPedido: ['EMAIL', 'MORADA', 'NIF'],
+    minDados: 2, maxDados: 2, itensNoMapa: 5, chaves: [3],
   },
   {
     id: 2, servico: 'App de saúde',
-    pedidos: 5, trackers: 3, velocidadeTracker: 150, deteccao: 150,
+    pedidos: 5, trackers: 3, velocidadeTracker: 150, deteccao: 130,
     tipos: ['EMAIL', 'NIF', 'GPS', 'PASS', 'SAUDE', 'BIOM'],
     tiposPedido: ['SAUDE', 'BIOM', 'NIF', 'EMAIL'],
-    minDados: 2, maxDados: 3, itensNoMapa: 6, chave: 5,
+    minDados: 2, maxDados: 3, itensNoMapa: 6, chaves: [2, 3, 4, 5, 6, 7, 8],
   },
 ];
