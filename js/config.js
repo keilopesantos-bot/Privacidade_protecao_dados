@@ -46,6 +46,14 @@ export const JOGO = {
   exposicaoExcesso: 10,      // % de exposição ao entregar um dado que não foi pedido
   penalizacao: 50,           // pontos perdidos em cada erro
   comboMaximo: 4,            // multiplicador máximo de pontos (×4)
+  // Power-ups (aparecem um de cada vez, em sítios aleatórios do mapa)
+  powerups: {
+    primeiro: 8000,              // ms até aparecer o primeiro power-up (depois de o nível começar)
+    espera: [12000, 18000],      // ms (mínimo, máximo) até aparecer o seguinte
+    duracaoNoMapa: 9000,         // ms que ficam no mapa antes de desaparecerem
+    duracaoVPN: 5000,            // ms em que os trackers deixam de ver o Guardião
+    duracaoFirewall: 4000,       // ms em que os trackers ficam congelados
+  },
 };
 
 // Configuração de cada nível. O jogo usa NIVEIS[0] (nível 1) e NIVEIS[1] (nível 2).
@@ -58,8 +66,9 @@ export const JOGO = {
 //   tiposPedido       = dados que o serviço pode pedir
 //   minDados/maxDados = quantos dados diferentes cada pedido exige (aleatório entre os dois)
 //   itensNoMapa       = quantos dados estão no chão ao mesmo tempo
+//   dica              = texto mostrado no ecrã de preparação antes de o nível começar
 //   chaves            = chaves possíveis da cifra de César: cada pedido sorteia UMA delas e o
-//                       jogador tem de a configurar no Encriptador (nível 1: sempre K=3)
+//                       Encriptador usa essa chave automaticamente (nível 1: sempre K=3)
 export const NIVEIS = [
   {
     id: 1, servico: 'Loja online',
@@ -67,6 +76,7 @@ export const NIVEIS = [
     tipos: ['EMAIL', 'MORADA', 'NIF', 'GPS', 'PASS'],
     tiposPedido: ['EMAIL', 'MORADA', 'NIF'],
     minDados: 2, maxDados: 2, itensNoMapa: 5, chaves: [3],
+    dica: 'Lê o pedido, apanha só os dados pedidos, passa-os pelo Encriptador e entrega. Foge dos Trackers!',
   },
   {
     id: 2, servico: 'App de saúde',
@@ -74,5 +84,6 @@ export const NIVEIS = [
     tipos: ['EMAIL', 'NIF', 'GPS', 'PASS', 'SAUDE', 'BIOM'],
     tiposPedido: ['SAUDE', 'BIOM', 'NIF', 'EMAIL'],
     minDados: 2, maxDados: 3, itensNoMapa: 6, chaves: [2, 3, 4, 5, 6, 7, 8],
+    dica: 'Atenção: a chave do serviço muda a cada pedido, há 3 Trackers mais rápidos e os dados de saúde valem mais!',
   },
 ];

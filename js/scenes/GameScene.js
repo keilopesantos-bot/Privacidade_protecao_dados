@@ -1,4 +1,4 @@
-// >>> VERSAO FINAL 6-DEZ (Encriptador automatico, sem botoes, X apaga) <<<
+// >>> VERSAO FINAL 7-DEZ (power-ups VPN e Firewall) <<<
 // ============================================================
 // GameScene – o jogo em si (usado para o nível 1 e para o nível 2).
 //
@@ -55,7 +55,7 @@ export default class GameScene extends Phaser.Scene {
     this.progEncriptar = 0;           // progresso da encriptação (0 a 1)
     this.proximaEntrega = 0;          // evita entregar todos os dados no mesmo instante
     this.proximaMensagem = 0;         // evita repetir a mensagem "Encripta primeiro!"
-    this.estatisticas = { pedidos: 0, cifrados: 0, roubados: 0, excesso: 0, apagados: 0 };   // mostradas no fim
+    this.estatisticas = { pedidos: 0, cifrados: 0, roubados: 0, excesso: 0, apagados: 0, powerups: 0 };   // mostradas no fim
     this.inicioNivel = this.time.now;
     this.inicioPedido = this.time.now;
 
@@ -98,6 +98,17 @@ export default class GameScene extends Phaser.Scene {
       (j, item) => !item.carregado && j.carregando.length < JOGO.maxCarregados);
     this.physics.add.overlap(this.jogador, this.trackers, (j, t) => this.contactoTracker(t));
 
+    // --- Power-ups: VPN (trackers deixam de ver o Guardião) e FIREWALL (congela os trackers) ---
+    // staticGroup = objetos que não se mexem mas detetam sobreposição com o Guardião
+    this.powerups = this.physics.add.staticGroup();
+    this.powerup = null;                      // power-up que está no mapa agora (só há um de cada vez)
+    this.proximoPowerup = Infinity;           // só passa a ter valor quando o jogador carregar em COMEÇAR
+    this.vpnAtiva = false;
+    this.txtPowerup = this.add.text(ARENA.x + ARENA.w - 12, ARENA.y + 12, '', {
+      fontFamily: 'Arial', fontSize: '20px', fontStyle: 'bold', color: CSS.ciano, stroke: '#0B1026', strokeThickness: 4,
+    }).setOrigin(1, 0).setDepth(20);
+    this.physics.add.overlap(this.jogador, this.powerups, (j, p) => this.apanharPowerup(p));
+
     // --- Interface, pedido e música ---
     this.hud = new HUD(this, this.nivel, this.nivel.pedidos);
     this.novoPedido();
@@ -135,6 +146,7 @@ export default class GameScene extends Phaser.Scene {
 
     this.atualizarEncriptador(delta);
     this.atualizarEntrega(tempo);
+    this.atualizarPowerups(tempo);
 
     // Desenha o raio de deteção dos trackers (círculo cor-de-rosa discreto)
     this.raios.clear().lineStyle(1, 0xFF2E93, 0.25);
@@ -180,6 +192,7 @@ export default class GameScene extends Phaser.Scene {
     const agora = this.time.now;
     this.inicioNivel = agora;                    // o relógio do nível só começa agora
     this.inicioPedido = agora;
+    this.proximoPowerup = agora + JOGO.powerups.primeiro;   // o 1.º power-up aparece daqui a alguns segundos
     this.ignorarPonteiroAte = agora + 400;       // o clique no botão não conta como "ir para ali"
     this.jogador.alvo = null;
     // Os trackers ficam 2 segundos parados para dar tempo ao jogador de se orientar
@@ -371,7 +384,8 @@ export default class GameScene extends Phaser.Scene {
   contactoTracker(tracker) {
     const tempo = this.time.now;
     // Ignora se o jogo acabou, se o tracker está atordoado ou se o jogador está protegido (invulnerável)
-    if (this.terminado || tempo < tracker.atordoadoAte || tempo < this.jogador.invulneravelAte) return;
+    // (com a VPN ativa o Guardião está "invisível": os trackers passam por ele sem roubar)
+    if (this.terminado || tempo < tracker.atordoadoAte || tempo < this.jogador.invulneravelAte || tempo < this.jogador.escondidoAte) return;
 
     const roubado = this.jogador.carregando.find(i => !i.cifrado);   // primeiro dado em claro
     if (roubado) {
@@ -391,6 +405,88 @@ export default class GameScene extends Phaser.Scene {
     } else {
       tracker.atordoar(tempo, 600, this.jogador);    // sem nada para roubar: o tracker só é empurrado
     }
+  }
+
+  // ---------------- Power-ups ----------------
+
+  // Corre em cada frame: faz aparecer/desaparecer power-ups e mostra o efeito da VPN
+  atualizarPowerups(tempo) {
+    // Se não há nenhum no mapa e já passou o tempo de espera, cria um novo
+    if (!this.powerup && tempo >= this.proximoPowerup) this.criarPowerup();
+    // Se ninguém o apanhou a tempo, desaparece
+    if (this.powerup && tempo >= this.powerup.expira) this.removerPowerup();
+
+    // VPN ativa: o Guardião fica meio transparente e aparece uma contagem decrescente
+    const vpn = tempo < this.jogador.escondidoAte;
+    if (vpn !== this.vpnAtiva) {              // só muda quando a VPN liga ou desliga
+      this.vpnAtiva = vpn;
+      this.jogador.setAlpha(vpn ? 0.45 : 1);
+    }
+    this.txtPowerup.setText(vpn ? `VPN ativa: ${Math.ceil((this.jogador.escondidoAte - tempo) / 1000)} s` : '');
+  }
+
+  // Cria um power-up (VPN ou Firewall, à sorte) numa posição livre do mapa
+  criarPowerup() {
+    const tipo = this.rng.pick(['vpn', 'firewall']);
+    let x, y;
+    for (let tentativa = 0; tentativa < 40; tentativa++) {
+      x = this.rng.between(ARENA.x + 60, ARENA.x + ARENA.w - 60);
+      y = this.rng.between(ARENA.y + 50, ARENA.y + ARENA.h - 50);
+      const longeJogador = Phaser.Math.Distance.Between(x, y, this.jogador.x, this.jogador.y) > 140;
+      const longeEstacoes = [this.estEncriptar, this.estEntregar]
+        .every(e => Phaser.Math.Distance.Between(x, y, e.x, e.y) > 130);
+      const longeDados = this.itens.getChildren().every(i => i.carregado || Phaser.Math.Distance.Between(x, y, i.x, i.y) > 100);
+      if (longeJogador && longeEstacoes && longeDados) break;
+    }
+    const p = this.powerups.create(x, y, 'powerup_' + tipo).setDepth(8);
+    p.tipo = tipo;
+    p.expira = this.time.now + JOGO.powerups.duracaoNoMapa;
+    // Nome por baixo do ícone, para o jogador perceber o que é
+    p.etiqueta = this.add.text(x, y + 32, tipo === 'vpn' ? 'VPN' : 'FIREWALL', {
+      fontFamily: 'Arial', fontSize: '14px', fontStyle: 'bold', color: CSS.branco, stroke: '#0B1026', strokeThickness: 3,
+    }).setOrigin(0.5).setDepth(8);
+    // O ícone pisca devagar para chamar a atenção
+    this.tweens.add({ targets: p, alpha: 0.45, yoyo: true, repeat: -1, duration: 400 });
+    this.powerup = p;
+  }
+
+  // Tira o power-up do mapa (apanhado ou expirado) e agenda o próximo
+  removerPowerup() {
+    if (!this.powerup) return;
+    this.tweens.killTweensOf(this.powerup);
+    this.powerup.etiqueta.destroy();
+    this.powerup.destroy();
+    this.powerup = null;
+    const [min, max] = JOGO.powerups.espera;
+    this.proximoPowerup = this.time.now + this.rng.between(min, max);
+  }
+
+  // O Guardião passou por cima de um power-up
+  apanharPowerup(p) {
+    if (this.terminado || p !== this.powerup) return;
+    const tempo = this.time.now;
+    this.estatisticas.powerups++;
+    this.sound.play('recolher');
+    if (p.tipo === 'vpn') {
+      // VPN: durante uns segundos os trackers não veem nem roubam (usa jogador.escondidoAte)
+      this.jogador.escondidoAte = tempo + JOGO.powerups.duracaoVPN;
+      this.explosao(p.x, p.y, 0x00E5FF, 16);
+      this.textoFlutuante(p.x, p.y - 30, 'VPN! Trackers não te veem', CSS.ciano, 1600);
+    } else {
+      // Firewall: todos os trackers ficam congelados (e azuis) durante uns segundos
+      const ms = JOGO.powerups.duracaoFirewall;
+      this.trackers.getChildren().forEach(t => {
+        t.atordoadoAte = tempo + ms;
+        t.setVelocity(0, 0);
+        t.setTint(0x7FD8FF);
+        this.time.delayedCall(ms, () => t.clearTint());
+      });
+      // Onda de choque: um círculo que cresce a partir do Guardião
+      const onda = this.add.circle(this.jogador.x, this.jogador.y, 20).setStrokeStyle(4, 0x7FD8FF).setDepth(25);
+      this.tweens.add({ targets: onda, scale: 18, alpha: 0, duration: 600, onComplete: () => onda.destroy() });
+      this.textoFlutuante(p.x, p.y - 30, 'FIREWALL! Trackers congelados', CSS.ciano, 1600);
+    }
+    this.removerPowerup();
   }
 
   // Todos os dados do pedido foram entregues

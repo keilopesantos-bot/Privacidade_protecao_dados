@@ -20,6 +20,7 @@ export default class InstructionsScene extends Phaser.Scene {
       '4. Leva-os à zona ENTREGAR. Chave errada ou dados a mais não são aceites!',
       '5. Apanhaste dados a mais? Carrega na tecla X para os apagar.',
       '6. Foge dos TRACKERS: roubam os dados que estejam sem cifrar.',
+      '7. Power-ups: VPN (os trackers deixam de te ver) e FIREWALL (congela-os).',
       '',
       'Entregas seguidas sem erros aumentam o COMBO (×2, ×3, ×4).',
       'Cada erro enche a barra de EXPOSIÇÃO. Aos 100 % o jogo acaba.',
