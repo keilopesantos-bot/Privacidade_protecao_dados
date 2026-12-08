@@ -48,6 +48,12 @@
 
 # Contributos da IA (Claude)
 
-Corrigiu a mecânica que me confundia: o Encriptador passou a usar a chave do serviço automaticamente (sem K manual, sem botão de apagar). Agora apaga um dado a mais com a tecla X.
-Fase 1: VPN (os trackers deixam de ver o jogador durante 5 s) e Firewall (congela-os durante 4 s).
-Me ajudou com as alterações que  não apareciam porque os ficheiros em C:\xampp\htdocs nunca tinham sido substituídos/lugar errado. A ia me ajudou com um comando do PowerShell que colei no terminal do VS Code. Depois disso confirmei que funcionava sem erros.
+1. Corrigiu a mecânica que me confundia: o Encriptador passou a usar a chave do serviço automaticamente (sem K manual, sem botão de apagar). 
+2. Agora apaga um dado a mais com a tecla X.
+
+3. Fase 1: VPN (os trackers deixam de ver o jogador durante 5 s) e Firewall (congela-os durante 4 s).
+
+4. Me ajudou com as alterações que  não apareciam porque os ficheiros em C:\xampp\htdocs nunca tinham sido substituídos/lugar errado. 
+
+5. A ia me ajudou com um comando do PowerShell que colei no terminal do VS Code. Depois disso confirmei que funcionava sem erros.
+
